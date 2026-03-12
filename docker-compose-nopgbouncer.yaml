@@ -1,0 +1,54 @@
+services:
+  prefect:
+    image: prefecthq/prefect:2-latest
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PREFECT_API_URL: "http://0.0.0.0:4200/api"
+      PREFECT_API_DATABASE_CONNECTION_URL: "postgresql+asyncpg://flint:MyFlintPassword123@postgres:5432/prefect2"
+      WEB_CONCURRENCY: 1
+      PREFECT_SERVER_API_KEEPALIVE_TIMEOUT: 90
+      PREFECT_SQLALCHEMY_POOL_SIZE: 150
+      PREFECT_SQLALCHEMY_MAX_OVERFLOW: 350
+      PREFECT_API_DATABASE_TIMEOUT: 120
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+    ports:
+      - "4200:4200"
+    networks:
+      - app-network
+    command: prefect server start --host 0.0.0.0 
+        
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    container_name: postgres
+    environment:
+      POSTGRES_USER: flint 
+      POSTGRES_PASSWORD: MyFlintPassword123
+      POSTGRES_DB: prefect2
+      # Important for compatibility with default PgBouncer settings
+      POSTGRES_HOST_AUTH_METHOD: md5
+      POSTGRES_INITDB_ARGS: '--auth=md5'
+    volumes:
+      - ./database/data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flint -d prefect2"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  database-data:
+
+
