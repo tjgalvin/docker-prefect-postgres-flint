@@ -13,33 +13,18 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
+  # Single-node: services run in-process, no redis broker needed.
+  # Split out prefect-services + redis only when scaling the API past one replica.
   prefect-server:
     image: prefecthq/prefect:3-latest
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     environment:
       PREFECT_SERVER_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@postgres:5432/prefect
       PREFECT_SERVER_API_HOST: 0.0.0.0
       PREFECT_SERVER_UI_API_URL: http://localhost:4200/api
-      PREFECT_SERVER_EVENTS_MESSAGING_BROKER: prefect_redis.messaging
-      PREFECT_SERVER_EVENTS_MESSAGING_CACHE: prefect_redis.messaging
-      PREFECT_REDIS_MESSAGING_HOST: redis
-      PREFECT_REDIS_MESSAGING_PORT: 6379
-      PREFECT_REDIS_MESSAGING_DB: 0
-    command: prefect server start --no-services
+    command: prefect server start
     ports:
       - "4200:4200"
     healthcheck:
@@ -48,20 +33,6 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
-
-  prefect-services:
-    image: prefecthq/prefect:3-latest
-    depends_on:
-      prefect-server:
-        condition: service_healthy
-    environment:
-      PREFECT_SERVER_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@postgres:5432/prefect
-      PREFECT_SERVER_EVENTS_MESSAGING_BROKER: prefect_redis.messaging
-      PREFECT_SERVER_EVENTS_MESSAGING_CACHE: prefect_redis.messaging
-      PREFECT_REDIS_MESSAGING_HOST: redis
-      PREFECT_REDIS_MESSAGING_PORT: 6379
-      PREFECT_REDIS_MESSAGING_DB: 0
-    command: prefect server services start
 
   prefect-worker:
     image: prefecthq/prefect:3-latest
@@ -75,5 +46,4 @@ services:
 
 volumes:
   postgres_data:
-  redis_data:
 
