@@ -21,10 +21,12 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      #WEB_CONCURRENCY: 4
       PREFECT_SERVER_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@postgres:5432/prefect
       PREFECT_SERVER_API_HOST: 0.0.0.0
-      PREFECT_SERVER_UI_API_URL: http://localhost:4200/api
-    command: prefect server start
+      PREFECT_SERVER_UI_API_URL: http://tones.it.csiro.au:4200/api
+    command: uvicorn --factory prefect.server.api.server:create_app --host 0.0.0.0 --port 4200 --workers 4
+      #command: prefect server start
     ports:
       - "4200:4200"
     healthcheck:
@@ -34,15 +36,15 @@ services:
       retries: 3
       start_period: 60s
 
-  prefect-worker:
-    image: prefecthq/prefect:3-latest
-    depends_on:
-      prefect-server:
-        condition: service_healthy
-    environment:
-      PREFECT_API_URL: http://prefect-server:4200/api
-    command: prefect worker start --pool local-pool
-    restart: on-failure
+        #  prefect-worker:
+        # image: prefecthq/prefect:3-latest
+        #depends_on:
+        #prefect-server:
+        #condition: service_healthy
+        #environment:
+        #PREFECT_API_URL: http://prefect-server:4200/api
+        #command: prefect worker start --pool local-pool
+        #restart: on-failure
 
 volumes:
   postgres_data:
