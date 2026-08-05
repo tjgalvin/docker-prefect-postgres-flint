@@ -25,8 +25,8 @@ services:
       PREFECT_SERVER_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@postgres:5432/prefect
       PREFECT_SERVER_API_HOST: 0.0.0.0
       PREFECT_SERVER_UI_API_URL: http://tones.it.csiro.au:4200/api
-    command: uvicorn --factory prefect.server.api.server:create_app --host 0.0.0.0 --port 4200 --workers 4
-      #command: prefect server start
+    command: uvicorn --factory prefect.server.api.server:create_app --host 0.0.0.0 --port 4200 --workers 4 --limit-max-requests 4096
+        #command: prefect server start
     ports:
       - "4200:4200"
     healthcheck:
