@@ -1,6 +1,7 @@
 services:
   postgres:
     image: postgres:14
+    restart: unless-stopped
     environment:
       POSTGRES_USER: prefect
       POSTGRES_PASSWORD: prefect
@@ -17,15 +18,18 @@ services:
   # Split out prefect-services + redis only when scaling the API past one replica.
   prefect-server:
     image: prefecthq/prefect:3-latest
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       #WEB_CONCURRENCY: 4
+      PREFECT_SERVER_SERVICES_DB_VACUUM_ENABLED: "events,flow_runs"
+      PREFECT_SERVER_SERVICES_DB_VACUUM_RETENTION_PERIOD: "1209600"   # 14 days
       PREFECT_SERVER_DATABASE_CONNECTION_URL: postgresql+asyncpg://prefect:prefect@postgres:5432/prefect
       PREFECT_SERVER_API_HOST: 0.0.0.0
       PREFECT_SERVER_UI_API_URL: http://tones.it.csiro.au:4200/api
-    command: uvicorn --factory prefect.server.api.server:create_app --host 0.0.0.0 --port 4200 --workers 4 --limit-max-requests 4096
+    command: uvicorn --factory prefect.server.api.server:create_app --host 0.0.0.0 --port 4200 --workers 6 --limit-max-requests 4096
         #command: prefect server start
     ports:
       - "4200:4200"
